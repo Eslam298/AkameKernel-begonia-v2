@@ -1,0 +1,21 @@
+name: Build NetHunter Kernel
+on: workflow_dispatch
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Build Kernel
+        uses: dabao1955/kernel_build_action@main
+        with:
+          # ضع رابط مستودعك هنا (المكان الذي قمت بعمل Fork له)
+          kernel-url: https://github.com/Eslam298/AkameKernel-begonia
+          kernel-branch: Q-OSS-SLMK # الفرع الذي نستخدمه
+          config: akame_defconfig
+          arch: arm64
+          android-version: 13
+          nethunter: true
+          aosp-clang: true
+          anykernel3: true
+          release: true
+          access-token: ${{ secrets.GITHUB_TOKEN }}
