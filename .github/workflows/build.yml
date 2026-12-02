@@ -5,19 +5,27 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Build Kernel
+      - name: Checkout Kernel Source
+        uses: actions/checkout@v4
+
+      - name: Build Kernel with Action
         uses: dabao1955/kernel_build_action@main
         with:
-          # ضع رابط مستودعك هنا (المكان الذي قمت بعمل Fork له)
-          kernel-url: https://github.com/Eslam298/AkameKernel-begonia
-          kernel-branch: Q-OSS-SLMK # الفرع الذي نستخدمه
+          # رابط مستودعك
+          kernel-url: https://github.com/Eslam298/AkameKernel-begonia-v2
+          kernel-branch: Q-OSS-SLMK
           config: akame_defconfig
           arch: arm64
           android-version: 13
-          nethunter: true
-          aosp-clang: true
+          
+          # إعدادات أساسية لتجاوز مشاكل المترجم
           aosp-gcc: true
-          aosp-clang-version: r510928
+          aosp-clang: false
+          
+          # تفعيل NetHunter وتغليف AnyKernel3
+          nethunter: true
           anykernel3: true
+          
+          # نشر النتيجة
           release: true
           access-token: ${{ secrets.GITHUB_TOKEN }}
