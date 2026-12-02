@@ -17,6 +17,7 @@ jobs:
           nethunter: true
           aosp-clang: true
           aosp-gcc: true
+          aosp-clang-version: r383902
           anykernel3: true
           release: true
           access-token: ${{ secrets.GITHUB_TOKEN }}
