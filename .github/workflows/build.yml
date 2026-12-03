@@ -16,8 +16,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y bc bison build-essential ccache curl flex \
-            g++-aarch64-linux-gnu gcc-aarch64-linux-gnu git libssl-dev \
-            libelf-dev openssl python3 zip zstd
+            g++-aarch64-linux-gnu gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi \
+            git libssl-dev libelf-dev openssl python3 zip zstd
 
       - name: Download Proton-Clang
         run: |
