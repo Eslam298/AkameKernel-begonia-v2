@@ -34,12 +34,21 @@ jobs:
           CROSS_COMPILE_ARM32: arm-linux-gnueabi-
         run: |
           export PATH="$HOME/clang/bin:$PATH"
-          make -j$(nproc) O=out begonia_user_defconfig
+          if [ ! -f Makefile ] && [ -d Akamekernel-begonia-v2 ]; then
+            cd Akamekernel-begonia-v2
+          fi
+          make -j$(nproc) O=out HOSTCC="gcc -B/usr/bin" HOSTCXX="g++ -B/usr/bin" HOSTLD=/usr/bin/ld begonia_user_defconfig
           ./scripts/config --file out/.config \
             -d LTO -d LTO_CLANG -d CC_STACKPROTECTOR_STRONG -d WERROR
-          make -j$(nproc) O=out olddefconfig
+          make -j$(nproc) O=out HOSTCC="gcc -B/usr/bin" HOSTCXX="g++ -B/usr/bin" HOSTLD=/usr/bin/ld olddefconfig
           make -j$(nproc) O=out \
-            HOSTCC=gcc HOSTCXX=g++ HOSTLD=ld
+            HOSTCC="gcc -B/usr/bin" \
+            HOSTCXX="g++ -B/usr/bin" \
+            HOSTLD=/usr/bin/ld 2>&1 | tee build.log || {
+            echo "=== LAST 60 LINES OF BUILD LOG ==="
+            tail -n 60 build.log
+            exit 1
+          }
 
       - name: Upload Kernel Image
         if: always()
@@ -47,6 +56,7 @@ jobs:
         with:
           name: begonia-kernel-out
           path: |
-            out/arch/arm64/boot/Image.gz-dtb
-            out/arch/arm64/boot/Image.gz
-            out/.config
+            **/out/arch/arm64/boot/Image.gz-dtb
+            **/out/arch/arm64/boot/Image.gz
+            **/out/.config
+            **/build.log
