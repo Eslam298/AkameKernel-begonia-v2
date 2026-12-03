@@ -1,31 +1,54 @@
-name: Build NetHunter Kernel
-on: workflow_dispatch
+mkdir -p .github/workflows
+cat << 'EOF' > .github/workflows/build.yml
+name: Build Begonia Kernel
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Kernel Source
+      - name: Checkout kernel source
         uses: actions/checkout@v4
 
-      - name: Build Kernel with Action
-        uses: dabao1955/kernel_build_action@main
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential ccache curl flex \
+            g++-aarch64-linux-gnu gcc-aarch64-linux-gnu git libssl-dev \
+            libelf-dev openssl python3 zip zstd
+
+      - name: Download Proton-Clang
+        run: |
+          mkdir -p ~/clang
+          git clone --depth=1 https://github.com/kdrag0n/proton-clang.git ~/clang
+
+      - name: Build Kernel
+        env:
+          ARCH: arm64
+          SUBARCH: arm64
+          CC: clang
+          CLANG_TRIPLE: aarch64-linux-gnu-
+          CROSS_COMPILE: aarch64-linux-gnu-
+          CROSS_COMPILE_ARM32: arm-linux-gnueabi-
+        run: |
+          export PATH="$HOME/clang/bin:$PATH"
+          make -j$(nproc) O=out begonia_user_defconfig
+          ./scripts/config --file out/.config \
+            -d LTO -d LTO_CLANG -d CC_STACKPROTECTOR_STRONG -d WERROR
+          make -j$(nproc) O=out olddefconfig
+          make -j$(nproc) O=out \
+            HOSTCC=gcc HOSTCXX=g++ HOSTLD=ld
+
+      - name: Upload Kernel Image
+        if: always()
+        uses: actions/upload-artifact@v4
         with:
-          # رابط مستودعك
-          kernel-url: https://github.com/Eslam298/AkameKernel-begonia-v2
-          kernel-branch: Q-OSS-SLMK
-          config: akame_defconfig
-          arch: arm64
-          android-version: 13
-          
-          # إعدادات أساسية لتجاوز مشاكل المترجم
-          aosp-gcc: true
-          aosp-clang: false
-          
-          # تفعيل NetHunter وتغليف AnyKernel3
-          nethunter: true
-          anykernel3: true
-          
-          # نشر النتيجة
-          release: true
-          access-token: ${{ secrets.GITHUB_TOKEN }}
+          name: begonia-kernel-out
+          path: |
+            out/arch/arm64/boot/Image.gz-dtb
+            out/arch/arm64/boot/Image.gz
+            out/.config
